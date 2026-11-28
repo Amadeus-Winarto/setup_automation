@@ -8,12 +8,20 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
 
     steps:
       - uses: actions/checkout@v2
       - name: Install dependencies
         run: ./setup_dependencies.sh
+
+      # pipx ensurepath only updates shell profiles; later steps need the path now.
+      - name: Add pipx apps to PATH
+        run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Run ansible playbook
         run: ansible-playbook playbook.yml
