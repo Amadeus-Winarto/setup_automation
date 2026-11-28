@@ -1,6 +1,8 @@
 # Setup
 
 The following repo contains tools and configs for automation of the setup of a new machine.
+It supports Ubuntu (and other Debian-based Linux) and macOS. On macOS, install
+[Homebrew](https://brew.sh) first.
 
 ## Usage
 1. Clone this repo and change directory to the cloned repo:
