@@ -99,3 +99,5 @@
         dest: "{{ tmux_config_path }}/tmux.conf.local"
         remote_src: true
         force: false
+
+- ansible.builtin.import_playbook: agents.yml

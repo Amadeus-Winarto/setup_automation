@@ -1,0 +1,56 @@
+---
+- hosts: localhost
+  become: false
+  vars:
+    agents_src: "{{ playbook_dir }}/agents"
+    skill_homes:
+      - "{{ ansible_env.HOME }}/.claude/skills"
+      - "{{ ansible_env.HOME }}/.codex/skills"
+    agent_links:
+      - src: "{{ agents_src }}/AGENTS.md"
+        dest: "{{ ansible_env.HOME }}/.codex/AGENTS.md"
+      - src: "{{ agents_src }}/CLAUDE.md"
+        dest: "{{ ansible_env.HOME }}/.claude/CLAUDE.md"
+  tasks:
+    - name: Find agent skills
+      ansible.builtin.find:
+        paths: "{{ agents_src }}/skills"
+        file_type: directory
+      register: agent_skills
+
+    - name: Add a link for each skill in each agent's skills folder
+      ansible.builtin.set_fact:
+        agent_links: "{{ agent_links + [{'src': item.0, 'dest': item.1 ~ '/' ~ (item.0 | basename)}] }}"
+      loop: "{{ agent_skills.files | map(attribute='path') | sort | product(skill_homes) | list }}"
+
+    - name: Ensure agent config folders exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop: "{{ agent_links | map(attribute='dest') | map('dirname') | unique }}"
+
+    - name: Check for existing agent config
+      ansible.builtin.stat:
+        path: "{{ item.dest }}"
+      loop: "{{ agent_links }}"
+      loop_control:
+        label: "{{ item.dest }}"
+      register: agent_link_targets
+
+    - name: Back up existing agent config that isn't a link
+      ansible.builtin.command: mv "{{ item.item.dest }}" "{{ item.item.dest }}.bak-{{ ansible_date_time.epoch }}"
+      when: item.stat.exists and not item.stat.islnk
+      loop: "{{ agent_link_targets.results }}"
+      loop_control:
+        label: "{{ item.item.dest }}"
+      changed_when: true
+
+    - name: Link agent config into place
+      ansible.builtin.file:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        state: link
+      loop: "{{ agent_links }}"
+      loop_control:
+        label: "{{ item.dest }}"
